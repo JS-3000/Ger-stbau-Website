@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerüstplaner – Unit-Tests</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
+li { margin: 4px 0; } .ok { color: #1a7f37; } .fehler { color: #c4261d; } small { display: block; color: #555; }
+</style>
+</head>
+<body>
+<h1>Unit-Tests Algorithmus</h1>
+<p id="summe"></p>
+<ul id="liste"></ul>
+<script src="../js/geometrie.js"></script>
+<script src="../js/optimierung.js"></script>
+<script src="algorithmus-tests.js"></script>
+<script>
+{
+  const e = window.TestErgebnisse || [];
+  const ok = e.filter(r => r.ok).length;
+  document.getElementById('summe').textContent = ok + ' von ' + e.length + ' Tests bestanden.';
+  document.getElementById('liste').innerHTML = e.map(r => '<li class="' + (r.ok ? 'ok' : 'fehler') + '">' + (r.ok ? '✓ ' : '✗ ') +
+    r.name.replace(/</g, '&lt;') + (r.ok ? '' : '<small>' + r.fehler.replace(/</g, '&lt;') + '</small>') + '</li>').join('');
+}
+</script>
+</body>
+</html>

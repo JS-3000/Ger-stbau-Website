@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerüstplaner</title>
+<meta name="claude:search" content="Gerüstplaner für Fassadengerüste: Grundriss eines Hauses aus Rechtecken zeichnen und automatisch das umlaufende Gerüst mit Feldlängen, Wandabstand und Eckstößen berechnen. Draufsicht mit farbigen Feldern, Bemaßung, Stückliste, CSV-Export und Druckansicht. Ähnlich einem einfachen CAD- oder Materialrechner für Gerüstbauer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="kopf-innen">
+    <div>
+      <h1>Gerüstplaner</h1>
+      <p class="unter">Grundriss zeichnen, Gerüst wird automatisch berechnet</p>
+    </div>
+    <div class="kennzahlen" id="kennzahlen"></div>
+  </div>
+</header>
+
+<main class="haupt">
+  <section class="zeichnung" aria-label="Grundriss und Gerüst">
+    <div class="werkzeuge" role="toolbar" aria-label="Werkzeuge">
+      <div class="gruppe">
+        <button id="btn-neu" type="button" title="Rechteck hinzufügen">+ Rechteck</button>
+        <button id="btn-loeschen" type="button" title="Ausgewähltes Rechteck löschen">Löschen</button>
+      </div>
+      <div class="gruppe umschalter" role="radiogroup" aria-label="Werkzeug">
+        <button id="wz-bearbeiten" type="button" role="radio" aria-checked="true">Bearbeiten</button>
+        <button id="wz-prio" type="button" role="radio" aria-checked="false" title="Hauskante antippen: Seite läuft an den Ecken durch">Priorität</button>
+      </div>
+      <div class="gruppe">
+        <button id="btn-zurueck" type="button" title="Rückgängig (Strg+Z)">↶</button>
+        <button id="btn-vor" type="button" title="Wiederholen (Strg+Y)">↷</button>
+      </div>
+      <div class="gruppe">
+        <button id="btn-minus" type="button" title="Verkleinern">−</button>
+        <button id="btn-plus" type="button" title="Vergrößern">+</button>
+        <button id="btn-einpassen" type="button" title="Alles anzeigen">Einpassen</button>
+      </div>
+    </div>
+    <div class="leinwand" id="leinwand">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Draufsicht"></svg>
+      <div class="massstab" id="massstab"></div>
+      <div class="hinweis" id="hinweis"></div>
+    </div>
+    <div class="legende" id="legende"></div>
+  </section>
+
+  <aside class="panel">
+    <details open>
+      <summary>Grundriss</summary>
+      <div class="vorlagen">
+        <span>Vorlage:</span>
+        <button type="button" data-vorlage="rechteck">Rechteck</button>
+        <button type="button" data-vorlage="l">L-Form</button>
+        <button type="button" data-vorlage="t">T-Form</button>
+        <button type="button" data-vorlage="u">U-Form</button>
+      </div>
+      <ul class="rechteckliste" id="rechteckliste"></ul>
+      <div class="masse" id="masse">
+        <label>X (cm)<input type="number" id="r-x" step="1" inputmode="numeric"></label>
+        <label>Y (cm)<input type="number" id="r-y" step="1" inputmode="numeric"></label>
+        <label>Breite (cm)<input type="number" id="r-b" min="1" step="1" inputmode="numeric"></label>
+        <label>Tiefe (cm)<input type="number" id="r-t" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <label class="zeile">Einrasten im Raster
+        <select id="raster">
+          <option value="1">1 cm</option>
+          <option value="5">5 cm</option>
+          <option value="10">10 cm</option>
+          <option value="25">25 cm</option>
+          <option value="50">50 cm</option>
+        </select>
+      </label>
+      <p class="info" id="kontur-info"></p>
+    </details>
+
+    <details open>
+      <summary>Gerüstteile</summary>
+      <label class="zeile">Breite / Belagtiefe (cm)<input type="number" id="breite" min="1" step="1" inputmode="numeric"></label>
+      <p class="klein">Feldlängen (cm)</p>
+      <ul class="laengenliste" id="laengenliste"></ul>
+      <form class="neue-laenge" id="neue-laenge">
+        <input type="number" id="laenge-neu" min="1" step="1" placeholder="z. B. 250" inputmode="numeric" aria-label="Neue Feldlänge in cm">
+        <button type="submit">Hinzufügen</button>
+      </form>
+      <button type="button" class="link" id="btn-standard">Standardwerte wiederherstellen</button>
+    </details>
+
+    <details open>
+      <summary>Berechnung</summary>
+      <p class="klein">Wenn die Länge nicht exakt aufgeht</p>
+      <div class="umschalter breit" role="radiogroup" aria-label="Modus">
+        <button type="button" id="modus-ueberstand" role="radio">Überstand an den Ecken</button>
+        <button type="button" id="modus-luecke" role="radio">Lücke in der Mitte (Blech)</button>
+      </div>
+      <div class="abstaende">
+        <label>Abstand min.<input type="number" id="d-min" step="1" inputmode="numeric"></label>
+        <label>ideal<input type="number" id="d-ideal" step="1" inputmode="numeric"></label>
+        <label>max.<input type="number" id="d-max" step="1" inputmode="numeric"></label>
+      </div>
+      <label class="zeile">Vorrang
+        <select id="vorrang">
+          <option value="felder">Möglichst wenige Felder</option>
+          <option value="ideal">Wandabstand 25 cm halten</option>
+        </select>
+      </label>
+      <p class="info">Priorität: Werkzeug <b>Priorität</b> wählen und eine Hauskante antippen. Markierte Seiten laufen an ihren Ecken durch.</p>
+      <button type="button" class="link" id="btn-prio-weg">Alle Prioritäten entfernen</button>
+    </details>
+  </aside>
+
+  <section class="ergebnis" aria-label="Ergebnis">
+    <div class="warnungen" id="warnungen"></div>
+    <h2>Seiten</h2>
+    <div class="scroll"><table class="seitentabelle" id="seitentabelle"></table></div>
+    <div class="stueck">
+      <div>
+        <h2>Stückliste</h2>
+        <table class="stuecktabelle" id="stuecktabelle"></table>
+      </div>
+      <div class="export">
+        <h2>Export</h2>
+        <button type="button" id="btn-csv">CSV herunterladen</button>
+        <button type="button" id="btn-csv-kopieren">CSV kopieren</button>
+        <button type="button" id="btn-druck">Druckansicht</button>
+        <p class="info" id="export-info"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="druckleiste">
+  <span>Druckansicht</span>
+  <button type="button" id="btn-drucken">Drucken</button>
+  <button type="button" id="btn-druck-ende">Zurück</button>
+</div>
+
+<script src="js/geometrie.js"></script>
+<script src="js/optimierung.js"></script>
+<script src="js/oberflaeche.js"></script>
+</body>
+</html>
